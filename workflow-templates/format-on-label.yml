@@ -1,0 +1,21 @@
+name: Auto-format on Label
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  format:
+    uses: ucm-it/.github/.github/workflows/format-on-label.yml@format-on-label/v1
+    with:
+      # Replace this if you have different formatting command in your project
+      # (e.g., `yarn format`). This command is executed in the workflow, so it
+      # should be a valid command in your project.
+      format-script: "npm run format"
+    secrets:
+      github-token: ${{ secrets.GITHUB_TOKEN }}
+      node-auth-token: ${{ secrets.GH_PKG_READ }}
