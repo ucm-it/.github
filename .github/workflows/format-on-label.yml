@@ -57,7 +57,7 @@ on:
         description: |
           The GitHub token used to authenticate with the npm registry. This is
           required for installing packages from private repositories.
-        required: true
+        required: false
 
 jobs:
   format-pr:
@@ -71,7 +71,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          persist-credentials: true
+          persist-credentials: false
           ref: ${{ github.event.pull_request.head.ref }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           token: ${{ secrets.github-token }}
@@ -97,16 +97,24 @@ jobs:
 
       - name: Commit and push changes
         if: steps.run-format.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ secrets.github-token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config credential.helper store
+          echo "https://${{ github.actor }}:${GITHUB_TOKEN}@github.com" > ~/.git-credentials
+
           git diff
-          git add -A
-          if [[ -n $(git status --porcelain) && "${{ inputs.dry-run }}" == "false" ]]; then
+
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "No changes to commit"
+          elif [[ "${{ inputs.dry-run }}" == "true" ]]; then
+            echo "Dry run enabled; skipping commit and push"
+          else
+            git add -A
             git commit -m "chore: auto-format"
             git push
-          else
-            echo "No changes to commit"
           fi
 
       - name: Remove label
