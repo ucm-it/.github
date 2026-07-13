@@ -1,0 +1,125 @@
+on:
+  workflow_call:
+    inputs:
+      format-script:
+        type: string
+        description: |
+          The command/script to format the project. This value is passed as-is
+          to a `run` step in the workflow. For example, you can use
+          `npm run format` or `yarn format` depending on your project's setup.
+        required: true
+      dry-run:
+        type: boolean
+        description: |
+          If true, the formatting job will still run the formatting command, but
+          will skip committing and pushing any resulting changes back to the
+          repository.
+        required: false
+        default: false
+      label-name:
+        type: string
+        description: |
+          The name of the label that triggers the formatting workflow. This is
+          used to determine when to run the formatting job.
+        required: false
+        default: "needs formatting"
+      node-auth-scope:
+        type: string
+        description: |
+          The scope for the npm registry authentication. This is used to
+          authenticate with the npm registry when installing dependencies.
+        required: false
+        default: "@ucm-it"
+      node-version:
+        type: string
+        description: |
+          The Node.js version to use; this value corresponds to `node-version`
+          in the `actions/setup-node` action.
+        required: false
+        default: "24.x"
+      setup-node:
+        type: boolean
+        description: |
+          Whether to set up Node.js using the `actions/setup-node` action. If set
+          to false, it is assumed that Node.js is already available in the
+          environment.
+        required: false
+        default: true
+    secrets:
+      github-token:
+        description: |
+          A GitHub token with the following write access:
+
+          - contents: to commit and push formatted changes to the repository
+          - pull-requests: to manage the "needs formatting" label
+        required: true
+      node-auth-token:
+        description: |
+          The GitHub token used to authenticate with the npm registry. This is
+          required for installing packages from private repositories.
+        required: false
+
+jobs:
+  format-pr:
+    name: Auto-format on "${{ inputs.label-name }}" label
+    if: github.event.pull_request != null && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, inputs.label-name)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          token: ${{ secrets.github-token }}
+
+      - name: Setting up Node.js ${{ inputs.node-version }}
+        if: inputs.setup-node == true
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ inputs.node-version }}
+          registry-url: "https://npm.pkg.github.com"
+          scope: ${{ inputs.node-auth-scope }}
+          always-auth: true
+
+      - name: Install npm dependencies
+        if: inputs.setup-node == true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.node-auth-token }}
+        run: npm ci
+
+      - name: Run formatting script
+        id: run-format
+        run: ${{ inputs.format-script }}
+
+      - name: Commit and push changes
+        if: steps.run-format.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ secrets.github-token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config credential.helper store
+          echo "https://${{ github.actor }}:${GITHUB_TOKEN}@github.com" > ~/.git-credentials
+
+          git diff
+
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "No changes to commit"
+          elif [[ "${{ inputs.dry-run }}" == "true" ]]; then
+            echo "Dry run enabled; skipping commit and push"
+          else
+            git add -A
+            git commit -m "chore: auto-format"
+            git push
+          fi
+
+      - name: Remove label
+        if: steps.run-format.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.github-token }}
+        run: |
+          gh pr edit ${{ github.event.pull_request.number }} --remove-label "${{ inputs.label-name }}"
