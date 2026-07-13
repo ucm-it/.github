@@ -61,12 +61,19 @@ jobs:
 
 | Parameter         | Type    | Default              | Description                             |
 | ----------------- | ------- | -------------------- | --------------------------------------- |
+| `format-script`   | string  |                      | The command to run for formatting       |
 | `label-name`      | string  | `"needs formatting"` | The label that triggers formatting      |
-| `format-script`   | string  | `"npm run format"`   | The command to run for formatting       |
 | `node-version`    | string  | `"24.x"`             | Node.js version to use                  |
 | `dry-run`         | boolean | `false`              | Skip commit/push (formatter still runs) |
 | `setup-node`      | boolean | `true`               | Whether to set up Node.js environment   |
 | `node-auth-scope` | string  | `"@ucm-it"`          | npm scope for registry authentication   |
+
+**Secrets:**
+
+| Secret            | Required    | Description                                                                                                                                                    |
+| ----------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `github-token`    | Yes         | GitHub token with `contents` (commit/push) and `pull-requests` (remove label) write access                                                                     |
+| `node-auth-token` | Conditional | Required only if `setup-node: true` AND your dependencies include private npm packages from the configured scope. Use `${{ secrets.GH_PKG_READ }}` or similar. |
 
 > [!CAUTION]
 >

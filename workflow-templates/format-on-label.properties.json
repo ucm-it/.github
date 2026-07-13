@@ -3,5 +3,9 @@
   "description": "Workflow template that automatically formats code when a specific label is applied to a pull request.",
   "iconName": "octicon package-dependents",
   "categories": ["JavaScript", "TypeScript", "Formatting"],
-  "filePatterns": ["package.json$", ".prettierrc[c]?$"]
+  "filePatterns": [
+    "package.json$",
+    "\\.prettierrc(\\..+)?$",
+    "prettier\\.config\\.(js|cjs|mjs)$"
+  ]
 }

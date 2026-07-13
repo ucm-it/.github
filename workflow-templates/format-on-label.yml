@@ -10,12 +10,54 @@ permissions:
 
 jobs:
   format:
+    # ============================================================================
+    # BARE MINIMUM CONFIGURATION
+    # ============================================================================
+    # This is the simplest setup. Only customize the format-script if needed.
+    # Uncomment the section below and comment out the full configuration below.
+    # ============================================================================
+    #
+    # uses: ucm-it/.github/.github/workflows/format-on-label.yml@format-on-label/v1
+    # with:
+    #   format-script: "npm run format"
+    # secrets:
+    #   github-token: ${{ secrets.GITHUB_TOKEN }}
+    #   node-auth-token: ${{ secrets.GH_PKG_READ }}
+
+    # ============================================================================
+    # FULL CONFIGURATION
+    # ============================================================================
+    # Customize all available parameters. Remove any lines you want to keep as
+    # defaults. See README for parameter descriptions and defaults.
+    # ============================================================================
     uses: ucm-it/.github/.github/workflows/format-on-label.yml@format-on-label/v1
     with:
-      # Replace this if you have different formatting command in your project
-      # (e.g., `yarn format`). This command is executed in the workflow, so it
-      # should be a valid command in your project.
+      # The command to run for formatting (required)
+      # Examples: "npm run format", "yarn format", "pnpm format"
       format-script: "npm run format"
+
+      # The label that triggers this workflow (default: "needs formatting")
+      label-name: "needs formatting"
+
+      # Node.js version to use (default: "24.x")
+      node-version: "24.x"
+
+      # Whether to set up Node.js environment (default: true)
+      # Set to false if Node.js is already available in the runner
+      setup-node: true
+
+      # npm scope for private package authentication (default: "@ucm-it")
+      # Change this if your private packages use a different scope
+      node-auth-scope: "@ucm-it"
+
+      # Dry-run mode: test formatting without committing changes (default: false)
+      # When enabled, formatter runs but commit/push are skipped
+      dry-run: false
+
     secrets:
+      # GitHub token with contents (commit/push) and pull-requests (label) write access
       github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Token for npm registry authentication (required only if setup-node: true
+      # AND you have private npm packages). Use ${{ secrets.GH_PKG_READ }} or equivalent.
       node-auth-token: ${{ secrets.GH_PKG_READ }}
