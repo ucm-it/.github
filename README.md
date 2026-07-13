@@ -27,7 +27,7 @@ Automatically formats code in pull requests when a specific label is applied. Us
 
 - Triggers on PR label events (default label: `needs formatting`)
 - Supports customizable format scripts (default: `npm run format`)
-- Dry-run mode for testing without making changes
+- Dry-run mode for testing without committing/pushing changes
 - Configurable Node.js version and npm scope
 - Automatically removes the label after formatting completes
 
@@ -50,6 +50,7 @@ jobs:
   format:
     uses: ucm-it/.github/.github/workflows/format-on-label.yml@format-on-label/v1
     with:
+      format-script: "npm run format"
       label-name: "needs formatting"
     secrets:
       github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -58,14 +59,14 @@ jobs:
 
 **Configuration:**
 
-| Parameter         | Type    | Default              | Description                                   |
-| ----------------- | ------- | -------------------- | --------------------------------------------- |
-| `label-name`      | string  | `"needs formatting"` | The label that triggers formatting            |
-| `format-script`   | string  | `"npm run format"`   | The command to run for formatting             |
-| `node-version`    | string  | `"24.x"`             | Node.js version to use                        |
-| `dry-run`         | boolean | `false`              | Run in check-only mode without making changes |
-| `setup-node`      | boolean | `true`               | Whether to set up Node.js environment         |
-| `node-auth-scope` | string  | `"@ucm-it"`          | npm scope for registry authentication         |
+| Parameter         | Type    | Default              | Description                             |
+| ----------------- | ------- | -------------------- | --------------------------------------- |
+| `label-name`      | string  | `"needs formatting"` | The label that triggers formatting      |
+| `format-script`   | string  | `"npm run format"`   | The command to run for formatting       |
+| `node-version`    | string  | `"24.x"`             | Node.js version to use                  |
+| `dry-run`         | boolean | `false`              | Skip commit/push (formatter still runs) |
+| `setup-node`      | boolean | `true`               | Whether to set up Node.js environment   |
+| `node-auth-scope` | string  | `"@ucm-it"`          | npm scope for registry authentication   |
 
 > [!CAUTION]
 >

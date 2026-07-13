@@ -11,9 +11,9 @@ on:
       dry-run:
         type: boolean
         description: |
-          If true, the formatting job will run in dry-run mode, which means that
-          it will check for formatting issues but will not make any changes to
-          the codebase.
+          If true, the formatting job will still run the formatting command, but
+          will skip committing and pushing any resulting changes back to the
+          repository.
         required: false
         default: false
       label-name:
@@ -61,8 +61,8 @@ on:
 
 jobs:
   format-pr:
-    name: Auto-format on "needs formatting" label
-    if: github.event.pull_request != null && contains(github.event.pull_request.labels.*.name, inputs.label-name)
+    name: Auto-format on "${{ inputs.label-name }}" label
+    if: github.event.pull_request != null && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, inputs.label-name)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -71,7 +71,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          persist-credentials: true
           ref: ${{ github.event.pull_request.head.ref }}
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           token: ${{ secrets.github-token }}
@@ -103,14 +103,14 @@ jobs:
           git diff
           git add -A
           if [[ -n $(git status --porcelain) && "${{ inputs.dry-run }}" == "false" ]]; then
-            git commit -m "chore: auto-format documentation"
+            git commit -m "chore: auto-format"
             git push
           else
             echo "No changes to commit"
           fi
 
       - name: Remove label
-        if: steps.run-format.outcome == 'success' || inputs.dry-run == true
+        if: steps.run-format.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.github-token }}
         run: |
