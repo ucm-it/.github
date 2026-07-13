@@ -12,11 +12,64 @@ Makefile                     # Build and tagging automation
 
 ## Workflow Templates
 
+- `format-on-label` - Automatically format code when a label is applied to pull requests
 - `js-ci-defaults` - Default CI configuration for JavaScript projects
 - `js-react-to-s3-deploy` - Deploy React applications to AWS S3
 - `js-update-browserlist` - Automatically update browserlist configurations
 - `npm-monorepo-publishing` - Publishing workflows for npm monorepos
 - `sonar-qube` - SonarQube code quality analysis integration
+
+### Format-on-Label Workflow
+
+Automatically formats code in pull requests when a specific label is applied. Useful for enforcing code style consistency without blocking PRs on formatting issues.
+
+**Features:**
+
+- Triggers on PR label events (default label: `needs formatting`)
+- Supports customizable format scripts (default: `npm run format`)
+- Dry-run mode for testing without making changes
+- Configurable Node.js version and npm scope
+- Automatically removes the label after formatting completes
+
+**Usage:**
+
+Add the workflow to your repository via GitHub's workflow templates UI, or manually create `.github/workflows/auto-format.yml`:
+
+```yaml
+name: Auto-format on Label
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  format:
+    uses: ucm-it/.github/.github/workflows/format-on-label.yml@format-on-label/v1
+    with:
+      label-name: "needs formatting"
+    secrets:
+      github-token: ${{ secrets.GITHUB_TOKEN }}
+      node-auth-token: ${{ secrets.GH_PKG_READ }}
+```
+
+**Configuration:**
+
+| Parameter         | Type    | Default              | Description                                   |
+| ----------------- | ------- | -------------------- | --------------------------------------------- |
+| `label-name`      | string  | `"needs formatting"` | The label that triggers formatting            |
+| `format-script`   | string  | `"npm run format"`   | The command to run for formatting             |
+| `node-version`    | string  | `"24.x"`             | Node.js version to use                        |
+| `dry-run`         | boolean | `false`              | Run in check-only mode without making changes |
+| `setup-node`      | boolean | `true`               | Whether to set up Node.js environment         |
+| `node-auth-scope` | string  | `"@ucm-it"`          | npm scope for registry authentication         |
+
+> [!CAUTION]
+>
+> The `dry-run` option will only skip the commit + push functionality of this workflow, it will still remove the label from a PR on formatting success.
 
 ## Ruleset Recipes
 
