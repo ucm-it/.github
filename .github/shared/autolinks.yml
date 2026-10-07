@@ -1,10 +1,12 @@
-base_url: "https://ucmerced.atlassian.net/browse/"
+# For use with https://github.com/allejo/gh-autolink-sync
+
+url_tmpl: "https://ucmerced.atlassian.net/browse/{key}-<num>"
 prefixes:
-  alphanumeric:
+  numeric:
     - DIR
     - EKP
     - IAM
-    - key: PUI
-      alias: PURR
-    - PURR
+    - key: PURR
+      alias: PUI
+    - PUI
     - SIR
